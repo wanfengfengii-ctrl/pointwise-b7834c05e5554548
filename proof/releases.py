@@ -3,6 +3,8 @@ from dataclasses import asdict, dataclass
 
 from catalog.frames import Frame
 from festival_http import ApiError, identifier, json_text
+from proof.calibration import (calibration_as_dict, parse_calibration,
+                               solve_calibrated_program)
 from proof.luminance import LuminanceRow
 from proof.previews import Preview, preview_revision
 from proof.sequence import ProgramStep
@@ -15,6 +17,8 @@ class FixedRelease:
     initial: dict[str, Frame]
     bounds: tuple[int, int]
     preview: Preview
+    calibration: dict | None = None
+    effective_levels: dict | None = None
 
     @property
     def steps(self):
@@ -22,7 +26,7 @@ class FixedRelease:
 
 
 def encode_fixed_release(release):
-    return {
+    payload = {
         'release_id': release.release_id,
         'revision_id': release.revision_id,
         'initial': {side: asdict(frame) for side, frame in release.initial.items()},
@@ -31,15 +35,26 @@ def encode_fixed_release(release):
         'preview': {'rows': [asdict(row) for row in release.preview.rows],
                     'first_violation': release.preview.first_violation},
     }
+    if release.calibration is not None:
+        payload['calibration'] = calibration_as_dict(release.calibration)
+        payload['effective_levels'] = {
+            side: {nominal: level for nominal, level in table.items()}
+            for side, table in release.effective_levels.items()}
+    return payload
 
 
 def decode_fixed_release(data):
     result = data['preview']
     preview = Preview(data['revision_id'], tuple(ProgramStep(**step) for step in data['steps']),
                       tuple(LuminanceRow(**row) for row in result['rows']), result['first_violation'])
+    calibration = None
+    effective_levels = None
+    if 'calibration' in data:
+        calibration = parse_calibration(data['calibration'])
+        effective_levels = {side: dict(table) for side, table in data['effective_levels'].items()}
     return FixedRelease(data['release_id'], data['revision_id'],
                         {side: Frame(**frame) for side, frame in data['initial'].items()},
-                        tuple(data['bounds']), preview)
+                        tuple(data['bounds']), preview, calibration, effective_levels)
 
 
 def initialize_releases(db):
@@ -78,13 +93,28 @@ class ReleaseRepository:
 def issue_fixed_release(revisions, releases, body):
     release_id = identifier(body.get('release_id'), 'release_id')
     revision_id = identifier(body.get('revision_id'), 'revision_id')
+    has_calibration = 'calibration' in body
+    if has_calibration:
+        calibration = parse_calibration(body['calibration'])
     stored = releases.find(release_id)
     if stored is not None:
         if stored.revision_id != revision_id:
             raise ApiError(409, 'release_conflict', release_id=release_id)
+        if has_calibration != (stored.calibration is not None):
+            raise ApiError(409, 'release_conflict', release_id=release_id)
+        if has_calibration and json_text(calibration_as_dict(calibration)) != \
+                json_text(calibration_as_dict(stored.calibration)):
+            raise ApiError(409, 'release_conflict', release_id=release_id)
         return stored
     revision = revisions.get(revision_id)
-    preview = preview_revision(revision)
-    if preview.first_violation is not None:
-        raise ApiError(422, 'brightness_out_of_bounds', first_violation=preview.first_violation)
-    return releases.insert(FixedRelease(release_id, revision_id, revision.initial, revision.bounds, preview))
+    if not has_calibration:
+        preview = preview_revision(revision)
+        if preview.first_violation is not None:
+            raise ApiError(422, 'brightness_out_of_bounds', first_violation=preview.first_violation)
+        return releases.insert(FixedRelease(release_id, revision_id, revision.initial,
+                                            revision.bounds, preview))
+    effective_levels, effective_steps, effective_initial, rows = \
+        solve_calibrated_program(revision, calibration)
+    preview = Preview(revision_id, effective_steps, rows, None)
+    return releases.insert(FixedRelease(release_id, revision_id, effective_initial,
+                                        revision.bounds, preview, calibration, effective_levels))

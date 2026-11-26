@@ -12,10 +12,12 @@ class DisplayReceipt:
     position: int
     frame_id: str
     level: int
+    calibration_version: str | None = None
 
     @classmethod
-    def for_step(cls, show_id, release_id, step):
-        return cls(show_id, release_id, step.side, step.step_id, step.position, step.frame_id, step.level)
+    def for_step(cls, show_id, release_id, step, calibration_version=None):
+        return cls(show_id, release_id, step.side, step.step_id, step.position, step.frame_id,
+                   step.level, calibration_version)
 
 
 def encode_receipt(receipt):
@@ -25,6 +27,8 @@ def encode_receipt(receipt):
 def decode_receipt(value):
     if not isinstance(value, dict):
         raise ValueError('Invalid receipt object')
+    if 'calibration_version' not in value:
+        value = {**value, 'calibration_version': None}
     try:
         receipt = DisplayReceipt(**value)
     except TypeError as error:
@@ -36,6 +40,8 @@ def decode_receipt(value):
         raise ValueError('Invalid receipt position')
     if type(receipt.level) is not int:
         raise ValueError('Invalid receipt level')
+    if receipt.calibration_version is not None and not isinstance(receipt.calibration_version, str):
+        raise ValueError('Invalid receipt calibration version')
     return receipt
 
 
@@ -43,7 +49,7 @@ def initialize_receipts(db):
     db.execute('''CREATE TABLE IF NOT EXISTS display_receipts (
         show_id TEXT NOT NULL REFERENCES installed_packages(show_id), release_id TEXT NOT NULL,
         side TEXT NOT NULL, step_id TEXT NOT NULL, position INTEGER NOT NULL,
-        frame_id TEXT NOT NULL, level TEXT NOT NULL,
+        frame_id TEXT NOT NULL, level TEXT NOT NULL, calibration_version TEXT,
         PRIMARY KEY (show_id, step_id), UNIQUE (show_id, position)
     )''')
 
@@ -60,8 +66,10 @@ def read_first_receipt(db, show_id, step_id):
 
 def insert_first_receipt(db, receipt):
     db.execute('''INSERT INTO display_receipts
-                  (show_id, release_id, side, step_id, position, frame_id, level)
-                  VALUES (?, ?, ?, ?, ?, ?, ?)''',
+                  (show_id, release_id, side, step_id, position, frame_id, level,
+                   calibration_version)
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?)''',
                (receipt.show_id, receipt.release_id, receipt.side, receipt.step_id,
-                receipt.position, receipt.frame_id, str(receipt.level)))
+                receipt.position, receipt.frame_id, str(receipt.level),
+                receipt.calibration_version))
     return receipt

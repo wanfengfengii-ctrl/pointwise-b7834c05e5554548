@@ -14,7 +14,14 @@ class ScreenReadiness:
         return not self.missing
 
 
-def assess_readiness(enrollment: ShowEnrollment, confirmations):
+def expected_confirmation(enrollment, side, release):
+    expected = {'show_id': enrollment.show_id, 'release_id': enrollment.release_id, 'side': side}
+    if release.calibration is not None:
+        expected['calibration_version'] = release.calibration[side].version
+    return expected
+
+
+def assess_readiness(enrollment: ShowEnrollment, confirmations, release):
     ready = []
     missing = []
     for side in SIDES:
@@ -22,8 +29,7 @@ def assess_readiness(enrollment: ShowEnrollment, confirmations):
         if confirmation is None:
             missing.append(side)
             continue
-        expected = {'show_id': enrollment.show_id, 'release_id': enrollment.release_id, 'side': side}
-        if confirmation != expected:
+        if confirmation != expected_confirmation(enrollment, side, release):
             raise ApiError(409, 'install_confirmation_mismatch', side=side)
         ready.append(side)
     return ScreenReadiness(tuple(ready), tuple(missing))

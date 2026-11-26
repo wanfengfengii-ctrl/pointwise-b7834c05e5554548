@@ -3,7 +3,10 @@ from dataclasses import asdict
 
 from festival_http import (ApiError, JSONHandler, SIDES, database, identifier, json_text,
                            read_peer, route, serve, write_transaction)
+from proof.calibration import declaration_as_dict, parse_declaration
 from proof.releases import decode_fixed_release
+from screen.calibration import (enable_calibration, initialize_calibration_store,
+                                read_current_calibration)
 from screen.display import initialize_display_store, read_display
 from screen.packages import initialize_package_store, load_fixed_package, read_install_confirmation
 from screen.progression import perform_fixed_step
@@ -15,6 +18,7 @@ def initialize_screen(path):
         initialize_package_store(db)
         initialize_display_store(db)
         initialize_receipts(db)
+        initialize_calibration_store(db)
 
 
 class ScreenHandler(JSONHandler):
@@ -51,6 +55,14 @@ class ScreenHandler(JSONHandler):
         side = self.server.side
         with database(self.server.db_path) as db:
             match method, path[2:]:
+                case 'GET', ('calibration',):
+                    declaration = read_current_calibration(db)
+                    if declaration is None:
+                        raise ApiError(404, 'calibration_not_enabled')
+                    return 200, declaration_as_dict(declaration)
+                case 'POST', ('calibration',):
+                    declaration = enable_calibration(db, side, parse_declaration(body), self.read_phase)
+                    return 200, declaration_as_dict(declaration)
                 case 'GET', ('packages', show_id):
                     return 200, read_install_confirmation(db, show_id, side)
                 case 'GET', ('display', show_id):

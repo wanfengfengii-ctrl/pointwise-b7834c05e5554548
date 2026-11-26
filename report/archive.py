@@ -14,6 +14,7 @@ class ShowReport:
     release_id: str
     initial: dict[str, Frame]
     timeline: tuple[TimelineEntry, ...]
+    calibration_versions: dict | None = None
 
 
 def initialize_archive(db):
@@ -39,4 +40,5 @@ def read_report(db, show_id):
             entry['receipt'] = decode_receipt(entry['receipt'])
         timeline.append(TimelineEntry(**entry))
     return ShowReport(data['report_id'], data['show_id'], data['release_id'],
-                      {side: Frame(**frame) for side, frame in data['initial'].items()}, tuple(timeline))
+                      {side: Frame(**frame) for side, frame in data['initial'].items()},
+                      tuple(timeline), data.get('calibration_versions'))

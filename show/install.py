@@ -19,11 +19,11 @@ def install_show(db, show_id, release_id, send_package):
         confirmation = send_package(side, show_id, package)
         if confirmation is None:
             continue
-        assess_readiness(enrollment, {side: confirmation})
+        assess_readiness(enrollment, {side: confirmation}, release)
         with write_transaction(db):
             record_install_confirmation(db, enrollment, side)
         confirmations[side] = confirmation
-    readiness = assess_readiness(enrollment, confirmations)
+    readiness = assess_readiness(enrollment, confirmations, release)
     return (200 if readiness.complete else 202), {
         'show_id': show_id, 'release_id': release_id, 'readiness': asdict(readiness),
     }

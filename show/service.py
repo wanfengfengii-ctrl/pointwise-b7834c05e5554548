@@ -38,11 +38,21 @@ class ConsoleHandler(JSONHandler):
         except PeerUnavailable:
             return None
         if status == 409:
-            raise ApiError(409, 'screen_package_conflict', side=side)
+            details = {key: item for key, item in value.items() if key != 'error'}
+            raise ApiError(409, value.get('error', 'screen_package_conflict'), side=side, **details)
         return value if status == 200 else None
 
     def read_confirmation(self, side, show_id):
-        return read_peer(self.server.peers[side], route('screens', side, 'packages', show_id))
+        try:
+            status, value = request_json(
+                self.server.peers[side], route('screens', side, 'packages', show_id))
+        except PeerUnavailable:
+            return None
+        if status == 409:
+            details = {key: item for key, item in value.items() if key != 'error'}
+            raise ApiError(409, value.get('error', 'install_confirmation_mismatch'), side=side,
+                           **details)
+        return value if status == 200 else None
 
     def read_receipt(self, side, show_id, step_id):
         return read_peer(self.server.peers[side],

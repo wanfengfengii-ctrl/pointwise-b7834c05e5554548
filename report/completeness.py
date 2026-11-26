@@ -5,6 +5,13 @@ from report.evidence import EvidenceSnapshot
 from screen.receipts import DisplayReceipt
 
 
+def expected_receipt_for(release: FixedRelease, show_id, step):
+    calibration_version = None
+    if release.calibration is not None:
+        calibration_version = release.calibration[step.side].version
+    return DisplayReceipt.for_step(show_id, release.release_id, step, calibration_version)
+
+
 @dataclass(frozen=True)
 class CompletionResult:
     receipts: tuple[DisplayReceipt, ...]
@@ -16,7 +23,7 @@ class CompletionResult:
 
 
 def check_expected_receipts(release: FixedRelease, show_id, snapshot: EvidenceSnapshot):
-    expected = {step.step_id: DisplayReceipt.for_step(show_id, release.release_id, step)
+    expected = {step.step_id: expected_receipt_for(release, show_id, step)
                 for step in release.steps}
     verified = {}
     for receipt in snapshot.receipts:

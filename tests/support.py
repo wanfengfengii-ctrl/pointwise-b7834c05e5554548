@@ -177,3 +177,27 @@ class Rig:
     def receipt_count(self, side, show_id):
         with database(self.db_path(side)) as db:
             return db.execute('SELECT count(*) FROM display_receipts WHERE show_id = ?', (show_id,)).fetchone()[0]
+
+    def enable_calibration(self, side, declaration, status=200):
+        return self.call(side, 'POST', ('screens', side, 'calibration'), declaration, status)
+
+    def get_calibration(self, side, status=200):
+        return self.call(side, 'GET', ('screens', side, 'calibration'), status=status)
+
+    def calibration_sample_setup(self, sample=None):
+        """Register the calibration sample's frames and draft, returning the parsed sample."""
+        if sample is None:
+            from calibration_data import calibration_sample
+            sample = calibration_sample()
+        for frame in sample['frames']:
+            self.call('console', 'POST', ('frames',), frame)
+        self.call('console', 'POST', ('drafts',), sample['draft'])
+        return sample
+
+    def enable_sample_calibration(self, sample):
+        for side in ('left', 'right'):
+            self.enable_calibration(side, sample['release']['calibration'][side])
+
+    def issue_calibrated_release(self, sample, release_body=None, status=200):
+        body = sample['release'] if release_body is None else release_body
+        return self.call('console', 'POST', ('releases',), body, status)

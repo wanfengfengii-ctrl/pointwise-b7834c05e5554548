@@ -1,6 +1,7 @@
 from dataclasses import asdict, dataclass
 
 from festival_http import ApiError, SIDES, write_transaction
+from proof.releases import ReleaseRepository
 from show.enrollment import record_install_confirmation, require_enrollment
 from show.readiness import assess_readiness
 
@@ -16,8 +17,9 @@ def open_show(db, show_id, read_confirmation):
     opened = OpenRecord(show_id, enrollment.release_id)
     if enrollment.phase in ('open', 'closed'):
         return opened
+    release = ReleaseRepository(db).get(enrollment.release_id)
     confirmations = {side: read_confirmation(side, show_id) for side in SIDES}
-    readiness = assess_readiness(enrollment, confirmations)
+    readiness = assess_readiness(enrollment, confirmations, release)
     if not readiness.complete:
         raise ApiError(202, 'screens_not_ready', readiness=asdict(readiness))
     with write_transaction(db):

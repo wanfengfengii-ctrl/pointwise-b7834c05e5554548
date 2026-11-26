@@ -3,14 +3,21 @@ from proof.sequence import find_step, previous_step
 from screen.receipts import DisplayReceipt, decode_receipt
 
 
-def verify_previous_receipt(show_id, release_id, previous, supplied, read_receipt):
+def expected_previous_receipt(release, show_id, previous):
+    calibration_version = None
+    if release.calibration is not None:
+        calibration_version = release.calibration[previous.side].version
+    return DisplayReceipt.for_step(show_id, release.release_id, previous, calibration_version)
+
+
+def verify_previous_receipt(release, show_id, previous, supplied, read_receipt):
     if previous is None:
         if supplied is not None:
             raise ApiError(409, 'unexpected_previous_receipt')
         return
     if supplied is None:
         raise ApiError(202, 'previous_receipt_required', step_id=previous.step_id)
-    expected = DisplayReceipt.for_step(show_id, release_id, previous)
+    expected = expected_previous_receipt(release, show_id, previous)
     try:
         presented = decode_receipt(supplied)
     except ValueError as error:
@@ -37,6 +44,6 @@ def authorize_fixed_step(release, show_id, side, step_id, supplied, read_phase, 
         raise ApiError(202, 'show_phase_unavailable', show_id=show_id)
     if phase != {'show_id': show_id, 'release_id': release.release_id, 'phase': 'open'}:
         raise ApiError(409, 'show_not_open_or_conflicting', show_id=show_id)
-    verify_previous_receipt(show_id, release.release_id, previous_step(release.steps, step),
+    verify_previous_receipt(release, show_id, previous_step(release.steps, step),
                             supplied, read_receipt)
     return step

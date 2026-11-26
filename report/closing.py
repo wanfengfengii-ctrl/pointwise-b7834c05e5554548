@@ -28,7 +28,12 @@ def close_show(db, show_id, read_receipt):
             return stored
         raise ApiError(202, 'receipts_pending', missing=completion.missing)
     timeline = reconstruct_timeline(release, completion.receipts)
-    report = ShowReport(show_id, show_id, release.release_id, release.initial, timeline)
+    calibration_versions = None
+    if release.calibration is not None:
+        calibration_versions = {side: declaration.version
+                                for side, declaration in release.calibration.items()}
+    report = ShowReport(show_id, show_id, release.release_id, release.initial, timeline,
+                        calibration_versions)
     with write_transaction(db):
         stored = read_report(db, show_id)
         if stored is not None:

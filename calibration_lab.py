@@ -1,19 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from dataclasses import dataclass, field
-import json
-from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Event, Lock
 
+from calibration_data import calibration_sample
 from demo import require_equal
 from festival_http import ApiError, json_text
 from tests.support import Rig
-
-
-def calibration_sample():
-    path = Path(__file__).resolve().parent / "samples" / "calibration.json"
-    return json.loads(path.read_text(encoding="utf-8"))
 
 
 @dataclass
