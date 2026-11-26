@@ -1,0 +1,23 @@
+{
+  "show_id": "opening",
+  "frames": [
+    {"frame_id": "L0", "side": "left", "level": 5},
+    {"frame_id": "L6", "side": "left", "level": 6},
+    {"frame_id": "R0", "side": "right", "level": 5},
+    {"frame_id": "R6", "side": "right", "level": 6},
+    {"frame_id": "R4", "side": "right", "level": 4}
+  ],
+  "draft": {
+    "draft_id": "courtyard",
+    "revision_id": "courtyard-v1",
+    "initial": {"left": "L0", "right": "R0"},
+    "bounds": [9, 11],
+    "cuts": [
+      {"step_id": "l-up", "side": "left", "frame_id": "L6"},
+      {"step_id": "l-down", "side": "left", "frame_id": "L0"},
+      {"step_id": "r-up", "side": "right", "frame_id": "R6"},
+      {"step_id": "r-down", "side": "right", "frame_id": "R0"}
+    ]
+  },
+  "release": {"release_id": "courtyard-program", "revision_id": "courtyard-v1"}
+}

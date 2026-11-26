@@ -1,0 +1,32 @@
+{
+  "show_id": "calibrated-evening",
+  "frames": [
+    {"frame_id": "L5", "side": "left", "level": 5},
+    {"frame_id": "L5b", "side": "left", "level": 5},
+    {"frame_id": "R5", "side": "right", "level": 5},
+    {"frame_id": "R4", "side": "right", "level": 4}
+  ],
+  "draft": {
+    "draft_id": "calibration-rehearsal",
+    "revision_id": "calibration-rehearsal-1",
+    "initial": {"left": "L5", "right": "R5"},
+    "bounds": [10, 11],
+    "cuts": [
+      {"step_id": "right-down", "side": "right", "frame_id": "R4"},
+      {"step_id": "left-hold", "side": "left", "frame_id": "L5b"}
+    ]
+  },
+  "release": {
+    "release_id": "calibrated-program",
+    "revision_id": "calibration-rehearsal-1",
+    "calibration": {
+      "left": {"version": "left-v1", "levels": {"5": [5, 6, 7]}},
+      "right": {"version": "right-v1", "levels": {"4": [4], "5": [5]}}
+    }
+  },
+  "changes": {
+    "left": {"version": "left-v2", "levels": {"5": [7]}},
+    "right": {"version": "right-v2", "levels": {"4": [4], "5": [5]}}
+  },
+  "no_common_left": {"version": "left-narrow", "levels": {"5": [5, 7]}}
+}
